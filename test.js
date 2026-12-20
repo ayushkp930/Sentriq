@@ -1,6 +1,6 @@
-﻿import assert from 'node:assert/strict'
+import assert from 'node:assert/strict'
 import './engine.js'
-const {ingest,analyze,demo}=globalThis.Kavach
+const {ingest,analyze,demo}=globalThis.Sentriq
 const read=rows=>ingest(JSON.stringify(rows))
 const stamp='2026-01-01T00:00:00Z'
 for(const [type,score] of [['audit_clear',82],['protection_off',70],['remediation_error',64],['tampering',85],['sysmon_config',0]]){
@@ -53,13 +53,13 @@ const inv=[{host:'missing',sources:['audit']},{host:'LAB-06',critical:true}]
 const rich=analyze(events,[],baseline.asOf,inv)
 assert.deepEqual(rich.coverage[0].gaps,['audit'])
 assert.equal(rich.cases.find(c=>c.host==='LAB-06').score,40)
-const {replay}=globalThis.Kavach
+const {replay}=globalThis.Sentriq
 assert.equal(replay(events,rich,[],inv).lost,0)
 const partial=replay(events,rich,['auth','process'],inv)
 assert.deepEqual(partial.changes.filter(c=>!c.after).map(c=>c.host),['HR-LT04','EDGE-05'])
 assert.equal(partial.changes.find(c=>c.host==='DEV-BOX02'&&c.user==='a.shah').after,36)
 assert.equal(replay(events,rich,['auth','process','network','dns','audit'],inv).lost,7)
-const matrix=await globalThis.Kavach.sensitivity(events,rich,inv)
+const matrix=await globalThis.Sentriq.sensitivity(events,rich,inv)
 assert.equal(matrix.length,32)
 assert.equal(matrix[0].drop,0)
 assert.equal(matrix.at(-1).lost,7)

@@ -54,7 +54,7 @@ function stopStream(){
 }
 async function local(path){
   if(location.protocol!=='http:')throw Error('Start python server.py and use the loopback dashboard.')
-  const response=await fetch(path,{headers:{'X-Kavach':'local'},cache:'no-store',signal:AbortSignal.timeout(30000)})
+  const response=await fetch(path,{headers:{'X-Sentriq':'local'},cache:'no-store',signal:AbortSignal.timeout(30000)})
   if(!response.ok)throw Error('Source unavailable. Check server configuration.')
   return response
 }
@@ -136,11 +136,11 @@ async function connections(){
   $('sources').innerHTML='<div class="connect">'+[
     ['Windows Event Log','Windows',status.windows,''+(status.background?'Server collection enabled. ':'')+'Incremental collection across five channels. Up to 1,200 records per channel.'],
     ['Wazuh / NDJSON','File feed',status.feed,'Watch a local alerts file. Configure with python server.py --feed alerts.json.'],
-    ['Local ingestion API','API inbox',status.api,'POST /api/v1/events with a bearer token. Set KAVACH_TOKEN before starting the server. '+(status.queued??0)+' queued.']
+    ['Local ingestion API','API inbox',status.api,'POST /api/v1/events with a bearer token. Set SENTRIQ_TOKEN before starting the server. '+(status.queued??0)+' queued.']
   ].map(([label,name,ready,hint])=>'<article><em class="'+(ready?'green':'gold')+'">'+(ready?'Configured':'Setup needed')+'</em><h3>'+label+'</h3><p>'+hint+'</p><button class="primary" '+(ready?'':'disabled')+'>Monitor '+name+'</button></article>').join('')+'</div>'+
     '<article><h3>Channel status</h3><p id="channelText">'+esc(channelSummary())+'</p><p>New events continue to arrive while you investigate. Return to Overview to apply the latest snapshot.</p></article><br>'+
     '<article><div class="row"><h3>Supported JSON formats</h3><button id="choose">Import file</button></div><p>Use files or forward records through the local API. These adapters do not sign in to cloud services.</p><div id="formats">'+
-    ['Wazuh Windows','Suricata EVE alerts','Zeek notices','Elastic alerts / ECS','Microsoft Sentinel alerts','Defender XDR alerts','Splunk results','AWS CloudTrail ConsoleLogin','Kavach native'].map(s=>'<em class="blue">'+s+'</em>').join('')+'</div></article>'
+    ['Wazuh Windows','Suricata EVE alerts','Zeek notices','Elastic alerts / ECS','Microsoft Sentinel alerts','Defender XDR alerts','Splunk results','AWS CloudTrail ConsoleLogin','Sentriq native'].map(s=>'<em class="blue">'+s+'</em>').join('')+'</div></article>'
   $('sources').querySelectorAll('.connect button').forEach((b,i)=>b.onclick=()=>watch(['Windows','File feed','API inbox'][i]))
   $('choose').onclick=()=>$('load').click()
 }

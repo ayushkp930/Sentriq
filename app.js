@@ -32,11 +32,14 @@ async function start(text,name,assets=[],liveTime=0){
   const report=analyze(next.events,'',liveTime||next.events.at(-1).time,assets)
   const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([text,assets])))
   if(ticket!==serial||liveTime&&$('drawer').open)return
-  key='kavach.v3.'+Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('')
+  key='sentriq.v3.'+Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('')
   data=next
   inventory=assets
   audit=[]
-  try{const saved=JSON.parse(localStorage.getItem(key));if(Array.isArray(saved))audit=saved}catch{}
+  try{
+    const saved=JSON.parse(localStorage.getItem(key)??localStorage.getItem(key.replace('sentriq.v3.','kavach.v3.')))
+    if(Array.isArray(saved))audit=saved
+  }catch{}
   result=report
   const {cases,coverage:hosts,asOf}=report
   coverage=new Map(hosts.map(h=>[h.host,h]))
@@ -135,7 +138,7 @@ $('file').onchange=async e=>{
 $('save').onclick=()=>{
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob([JSON.stringify({version:3,datasetHash:key.slice(10),inventory,...result,audit,duplicates:data.duplicates,unsupported:data.unsupported},null,2)],{type:'application/json'}))
-  a.download='kavach-report.json'
+  a.download='sentriq-report.json'
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }

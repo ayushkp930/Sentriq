@@ -1,0 +1,25 @@
+name: Prepare a draft release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node test.js
+      - run: python -B -m unittest test_monitor test_server test_docs
+      - name: Create draft with verified artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git archive --format=zip --prefix=Sentriq/ -o Sentriq.zip HEAD
+          gh release create "$GITHUB_REF_NAME" Sentriq.zip docs/Sentriq.pptx --verify-tag --draft --generate-notes

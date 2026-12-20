@@ -1,4 +1,4 @@
-﻿const sensors = ['auth','process','audit','network','dns']
+const sensors = ['auth','process','audit','network','dns']
 const rules = {
   audit_clear:['audit',82,'Security audit log cleared'],
   protection_off:['process',70,'Defender real-time protection disabled'],
@@ -205,4 +205,4 @@ async function sensitivity(events,baseline,inventory,progress=()=>{}){
   }
   return rows.sort((a,b)=>a.off.length-b.off.length||b.lost-a.lost||b.drop-a.drop)
 }
-globalThis.Kavach = {ingest,analyze,demo,replay,sensitivity}
+globalThis.Sentriq = {ingest,analyze,demo,replay,sensitivity}

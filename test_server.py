@@ -29,7 +29,7 @@ class FeedTest(unittest.TestCase):
             self.assertEqual(get('/feed')[0], 404)
             self.assertEqual(get('/.git/config')[0], 404)
             self.assertEqual(get('/feed', Host='external.invalid')[0], 403)
-            self.assertEqual(get('/feed', **{'X-Kavach':'local'}), (200, record*10000))
+            self.assertEqual(get('/feed', **{'X-Sentriq':'local'}), (200, record*10000))
             api.token = secrets.token_hex(32)
             def send(value, body=record):
                 c = HTTPConnection('127.0.0.1', server.server_port, timeout=3)
@@ -41,9 +41,9 @@ class FeedTest(unittest.TestCase):
             self.assertEqual(send('wrong'),401)
             self.assertEqual(send(api.token,b'[]'),400)
             self.assertEqual(send(api.token),202)
-            self.assertEqual(json.loads(get('/api/v1/events', **{'X-Kavach':'local'})[1]),[json.loads(record)])
+            self.assertEqual(json.loads(get('/api/v1/events', **{'X-Sentriq':'local'})[1]),[json.loads(record)])
             self.assertEqual(get('/api/v1/windows')[0],404)
-            self.assertEqual(get('/api/v1/windows', **{'X-Kavach':'local','Origin':'https://external.invalid'})[0],403)
+            self.assertEqual(get('/api/v1/windows', **{'X-Sentriq':'local','Origin':'https://external.invalid'})[0],403)
             server.shutdown()
 
 

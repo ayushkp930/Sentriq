@@ -77,7 +77,7 @@ function journal(){
 }
 $('feed').onclick=async()=>{
   try{
-    const r=await fetch('/feed',{headers:{'X-Kavach':'local'},cache:'no-store'})
+    const r=await fetch('/feed',{headers:{'X-Sentriq':'local'},cache:'no-store'})
     if(!r.ok)throw Error()
     await start(await r.text(),'Local feed')
   }catch(err){$('error').textContent='Feed unavailable. Run python server.py --feed alerts.json with a supported NDJSON file. '+err.message}

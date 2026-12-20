@@ -22,7 +22,7 @@ A detection does not establish whether remediation was successful. A channel sho
 
 Run one trusted, single-user instance on loopback only. For a continuously updated local NDJSON file use `python -B server.py --feed path/to/alerts.json` and **Monitor File feed**. A running Wazuh agent does not imply the manager's alerts file exists on that PC.
 
-For the ingestion API supply a randomly generated secret of at least 32 characters via the server process environment variable `KAVACH_TOKEN`. Without it, writes are disabled. Do not commit secrets. Start the server, configure the same secret on the local sender and choose **Monitor API inbox**. Example local Python sender
+For the ingestion API supply a randomly generated secret of at least 32 characters via the server process environment variable `SENTRIQ_TOKEN`. Without it, writes are disabled. Do not commit secrets. Start the server, configure the same secret on the local sender and choose **Monitor API inbox**. Example local Python sender
 
 ```python
 import datetime, json, os, urllib.request
@@ -31,12 +31,12 @@ row = dict(timestamp=datetime.datetime.now(datetime.timezone.utc).isoformat(),
 request = urllib.request.Request("http://127.0.0.1:8787/api/v1/events",
     data=json.dumps(row).encode(),
     headers={"Content-Type":"application/json",
-             "Authorization":"Bearer "+os.environ["KAVACH_TOKEN"]})
+             "Authorization":"Bearer "+os.environ["SENTRIQ_TOKEN"]})
 with urllib.request.urlopen(request, timeout=5) as response:
     print(response.status)
 ```
 
-POST accepts a JSON object or array of up to 500 objects and 500,000 bytes. HTTP 202 confirms queueing only. The browser validates fields on read. The in-memory inbox evicts oldest records beyond 10,000 rows or 9 MB and resets on server restart. GET endpoints /api/v1/status, /api/v1/windows, /api/v1/events and /feed require the custom header X-Kavach set to local. This header is a browser request guard, not read authentication. Local applications can read the data. No outbound cloud connection or multi-user isolation is provided.
+POST accepts a JSON object or array of up to 500 objects and 500,000 bytes. HTTP 202 confirms queueing only. The browser validates fields on read. The in-memory inbox evicts oldest records beyond 10,000 rows or 9 MB and resets on server restart. GET endpoints /api/v1/status, /api/v1/windows, /api/v1/events and /feed require the custom header X-Sentriq set to local. This header is a browser request guard, not read authentication. Local applications can read the data. No outbound cloud connection or multi-user isolation is provided.
 
 ## Adapter contracts
 
@@ -52,6 +52,6 @@ Use **Import logs** for a JSON array or NDJSON. Use the same row formats for the
 | Defender XDR | serviceSource, createdDateTime, title and deviceName or evidence deviceDnsName |
 | Splunk | search_name, _time and dest or host, optionally under result |
 | CloudTrail | ConsoleLogin with eventSource, eventTime, userIdentity.arn, responseElements.ConsoleLogin and recipientAccountId or sourceIPAddress |
-| Kavach | Native rows documented in README |
+| Sentriq | Native rows documented in README |
 
 External generic detections score 45 or 85 for critical. Network IDS detections score 55 or 85 for Suricata severity 1. These are triage defaults. Missing identities on generic alerts are grouped by source and host. Source IP represents a network observation and does not establish which machine is compromised. Test with sanitized samples before relying on any mapping.

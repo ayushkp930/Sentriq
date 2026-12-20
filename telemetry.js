@@ -4,7 +4,7 @@ function resetPulse(){
   pending=telemetry=known=null
   unread.clear()
   $('dataset').classList.remove('connected')
-  document.title='Kavach · Security operations'
+  document.title='Sentriq · Security operations'
   $('pulse').hidden=true
   $('live').textContent='◉  Live monitor'
 }
@@ -24,7 +24,7 @@ function notifyCases(cases){
   if(known)for(const id of ids)if(!known.has(id))unread.add(id)
   for(const id of unread)if(!ids.has(id))unread.delete(id)
   known=ids
-  document.title=(unread.size?'('+unread.size+' new critical) ':'')+'Kavach · '+activeSource
+  document.title=(unread.size?'('+unread.size+' new critical) ':'')+'Sentriq · '+activeSource
   $('live').textContent='◉  '+activeSource+' live'
 }
 async function reviewCritical(){
@@ -38,7 +38,7 @@ async function reviewCritical(){
   const targets=result.cases.filter(c=>unread.has(criticalId(c)))
   unread.clear()
   $('criticalNow')?.remove()
-  document.title='Kavach · '+activeSource
+  document.title='Sentriq · '+activeSource
   if(targets.length===1)openCase(targets[0])
   else drill(2)
 }

@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent
 STATIC = {'index.html', 'style.css', 'engine.js', 'app.js', 'console.js', 'integrations.js','telemetry.js'}
 inbox = deque()
 guard = threading.Lock()
-token = os.environ.get('KAVACH_TOKEN','')
+token = os.environ.get('SENTRIQ_TOKEN','')
 
 
 def snapshot(path):
@@ -70,7 +70,7 @@ class Handler(BaseHTTPRequestHandler):
         if route in STATIC:
             data = (ROOT / route).read_bytes()
             mime = mimetypes.guess_type(route)[0]
-        elif route.startswith('api/v1/') and self.headers.get('X-Kavach') == 'local':
+        elif route.startswith('api/v1/') and self.headers.get('X-Sentriq') == 'local':
             mime = 'application/json'
             if route == 'api/v1/windows':
                 data = json.dumps(windows()).encode()
@@ -81,7 +81,7 @@ class Handler(BaseHTTPRequestHandler):
                     data = b'[' + b','.join(inbox) + b']'
             else:
                 return self.send_error(404)
-        elif route == 'feed' and self.headers.get('X-Kavach') == 'local':
+        elif route == 'feed' and self.headers.get('X-Sentriq') == 'local':
             if not self.server.feed:
                 return self.send_error(404)
             try:

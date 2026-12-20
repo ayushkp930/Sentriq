@@ -1,6 +1,15 @@
 *.log
 *.jsonl
 *.ndjson
-kavach-report*.json
+sentriq-report*.json
 .env
 node_modules/
+__pycache__/
+*.pyc
+*.json
+!examples/*.json
+.env.*
+*.evtx
+*.pcap
+*.pcapng
+reports/

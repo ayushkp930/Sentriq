@@ -1,8 +1,8 @@
-# KAVACH | SOC research and evaluation
+# SENTRIQ | SOC research and evaluation
 
 ## Collector design
 
-The Windows reader uses [Microsoft's event query model](https://learn.microsoft.com/windows/win32/wes/consuming-events) for forward reads after a per-channel ID. Separating read time from newest event time distinguishes a quiet source from a failed reader. [Elastic's delayed-data discussion](https://www.elastic.co/docs/explore-analyze/machine-learning/anomaly-detection/ml-delayed-data-detection) motivated tracking collection gaps and recalculating the retained window. KAVACH does not reconstruct evicted history.
+The Windows reader uses [Microsoft's event query model](https://learn.microsoft.com/windows/win32/wes/consuming-events) for forward reads after a per-channel ID. Separating read time from newest event time distinguishes a quiet source from a failed reader. [Elastic's delayed-data discussion](https://www.elastic.co/docs/explore-analyze/machine-learning/anomaly-detection/ml-delayed-data-detection) motivated tracking collection gaps and recalculating the retained window. SENTRIQ does not reconstruct evicted history.
 
 New review signals use [Security 1102](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-1102), [Defender events](https://learn.microsoft.com/en-us/defender-endpoint/troubleshoot-microsoft-defender-antivirus) and [Sysmon events](https://learn.microsoft.com/en-us/windows/security/operating-system-security/sysmon/sysmon-events). Weights are local heuristics. Audit clears, configuration changes and protection changes require checking approved maintenance. Test coverage includes a synthetic 1,400-event burst, read denial and recovery, log reset, ID gaps and field minimization. Run `python -B -m unittest test_server test_monitor` and `node test.js`.
 
@@ -10,7 +10,7 @@ New review signals use [Security 1102](https://learn.microsoft.com/en-us/windows
 
 This compares documented capabilities with the local implementation. No vendor product ran against this dataset. A percentage lead, accuracy comparison or time-to-investigate claim would require a common workload, matched configurations and analyst trials.
 
-| Reference | What the vendor documents | KAVACH 3 | Remaining gap |
+| Reference | What the vendor documents | SENTRIQ 3 | Remaining gap |
 |---|---|---|---|
 | [Microsoft Defender XDR](https://learn.microsoft.com/en-us/defender-xdr/autoad-results) | Incident graph, affected assets and disruption history | Identity-to-host links and simulated decisions | No managed devices, remediation or rollback |
 | [Elastic Security](https://www.elastic.co/docs/solutions/security/advanced-entity-analytics) | Entity risk, asset importance, behavioral ML | First-seen host heuristic and inventory importance | No trained anomaly model, peer groups or drift checks |
