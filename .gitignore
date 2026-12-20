@@ -1,0 +1,6 @@
+*.log
+*.jsonl
+*.ndjson
+kavach-report*.json
+.env
+node_modules/

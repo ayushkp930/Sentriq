@@ -1,0 +1,28 @@
+﻿import assert from 'node:assert/strict'
+import './engine.js'
+const {ingest,analyze,demo}=globalThis.Kavach
+const read=rows=>ingest(JSON.stringify(rows))
+const rows=demo()
+const {events}=read(rows)
+const baseline=analyze(events)
+assert.equal(baseline.cases.length,6)
+assert.equal(baseline.cases[0].score,100)
+assert.equal(baseline.cases[0].title,'Possible account compromise')
+assert.deepEqual(baseline.coverage.find(h=>h.host==='FIN-WS01').gaps,['dns'])
+assert.equal(analyze(events,'auth').cases.length,5)
+assert.equal(analyze(events,'process').cases.length,5)
+assert.equal(analyze(events, '',baseline.asOf+901000).coverage.every(h=>h.gaps.length===5),true)
+assert.equal(analyze(read(rows.reverse()).events).cases.length,6)
+assert.equal(read(rows.concat(rows)).duplicates,rows.length)
+assert.throws(()=>read([rows[0],{...rows[0],timestamp:'2025-01-01T00:00:00Z'}]))
+assert.throws(()=>read([{type:'failure',host:'a'}]))
+assert.equal(analyze(read(demo().slice(0,2400)).events).cases.length,0)
+for(const c of baseline.cases)for(const f of c.factors)
+  assert.ok(f.refs.every(ref=>c.trail.some(e=>e.ref===ref)))
+const win=(code,t,user='a')=>({timestamp:new Date(t).toISOString(),agent:{name:'lab'},data:{win:{system:{eventID:code},eventdata:{targetUserName:user}}}})
+const burst=[win(4625,1),win(4625,2),win(4625,3)]
+assert.equal(analyze(read([...burst,win(4624,4)]).events).cases[0].score,42)
+for(const login of [win(4624,4,'b'),win(4624,0),win(4624,300002),win(4624,1800002),{...win(4624,4),agent:{name:'other'}}])
+  assert.equal(analyze(read([...burst,login]).events).cases.length,0)
+assert.equal(ingest(burst.map(x=>JSON.stringify(x)).join('\n')).events.length,3)
+console.log('PASS •',events.length,'events,',baseline.cases.length,'cases, evidence, replay, freshness and correlation checks')
