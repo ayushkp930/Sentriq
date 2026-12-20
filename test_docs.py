@@ -18,7 +18,9 @@ class Documentation(unittest.TestCase):
     def test_deck(self):
         with zipfile.ZipFile(ROOT / "docs/Sentriq.pptx") as deck:
             self.assertIsNone(deck.testzip())
-            for i in range(1, 9):
+            slides = [n for n in deck.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)]
+            self.assertGreaterEqual(len(slides), 28)
+            for i in range(1, len(slides)+1):
                 ET.fromstring(deck.read(f"ppt/slides/slide{i}.xml"))
                 notes = deck.read(f"ppt/notesSlides/notesSlide{i}.xml")
                 self.assertIn(b"Sources", notes)

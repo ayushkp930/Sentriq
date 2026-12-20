@@ -14,7 +14,7 @@
   <a href="#investigate-the-demo">Demo</a> &nbsp; · &nbsp;
   <a href="#windows-live-monitoring">Live monitoring</a> &nbsp; · &nbsp;
   <a href="#integrations-and-api">API</a> &nbsp; · &nbsp;
-  <a href="https://github.com/ayushkp930/Sentriq/raw/refs/heads/main/docs/Sentriq.pptx"><b>Download PowerPoint ↓</b></a>
+  <a href="https://github.com/ayushkp930/Sentriq/raw/refs/heads/main/docs/Sentriq.pptx"><b>28-slide setup guide ↓</b></a>
 </p>
 
 # Sentriq
@@ -127,7 +127,7 @@ Choose **one** exercise at a time. Both use [the same sign-in sample](examples/s
 | File feed | `python -B examples/lab.py file` | Open [port 8790](http://127.0.0.1:8790/) and choose **Integrations → Monitor File feed** |
 | API inbox | `python -B examples/lab.py api` | Open [port 8790](http://127.0.0.1:8790/) and choose **Integrations → Monitor API inbox** |
 
-**Expected result:** LAB-01 has one case worth **42 points**. Three failures in five minutes contribute 18 points. The subsequent successful login adds 24. The API exercise generates a temporary token, submits the sample and verifies the returned records. Press Ctrl+C before switching exercises.
+**LAB-01 should have one case worth 42 points.** Three failures in five minutes contribute 18 points. The subsequent successful login adds 24. The API exercise generates a temporary token, submits the sample and verifies the returned records. Press Ctrl+C before switching exercises.
 
 ### Connect an existing source
 
