@@ -17,7 +17,7 @@ function ingest(text){
     const code=String(w?.system?.eventID)
     const type=r.type ?? ({4624:'login',4625:'failure',4728:'privilege',4732:'privilege',4104:'script'})[code]
     const host=r.host??r.agent?.name
-    const user=r.user??(type==='privilege'?d?.subjectUserName:d?.targetUserName)??d?.user
+    const user=r.user??(type==='privilege'?d?.subjectUserName:d?.targetUserName)??d?.user??w?.system?.userID
     const source=Object.hasOwn(rules,type)?rules[type][0]:type==='heartbeat'?r.source:null
     if(!sensors.includes(source)){unsupported++;return}
     const time=Date.parse(r.timestamp)
@@ -36,20 +36,42 @@ function ingest(text){
   return {events:events.sort((a,b)=>a.time-b.time),duplicates,unsupported}
 }
 
-function analyze(events, mute='', asOf=events.at(-1).time){
+function analyze(events, mute='', asOf=events.at(-1).time, inventory=[]){
   const fleet=new Map(), sessions=new Map(), cases=[]
+  const assets=new Map(inventory.map(a=>[a.host,a]))
+  for(const name of assets.keys()) fleet.set(name,{})
+  const history=new Map(), peers=new Map()
+  const disabled=new Set(Array.isArray(mute)?mute:[mute])
   for(const e of events){
+    if(e.time>asOf)continue
     if(!fleet.has(e.host))fleet.set(e.host,{})
-    if(e.source===mute||e.time>asOf)continue
+    if(disabled.has(e.source))continue
     fleet.get(e.host)[e.source]=e.time
     if(e.type==='heartbeat')continue
     const k=JSON.stringify([e.host,e.user])
     let s=sessions.get(k)
     if(!s||e.time-s.start>1800000){
-      s={host:e.host,user:e.user,start:e.time,trail:[]}
+      s={host:e.host,user:e.user,start:e.time,trail:[],links:[],critical:assets.get(e.host)?.critical===true}
       sessions.set(k,s);cases.push(s)
     }
     s.trail.push(e)
+    if(e.type==='login'){
+      if(!history.has(e.user))history.set(e.user,{hosts:new Set(),sample:[],first:e.time,count:0})
+      const h=history.get(e.user)
+      if(h.count>=10 && e.time-h.first>=86400000 && !h.hosts.has(e.host))
+        s.novel={ref:e.ref,prior:h.count,sample:h.sample.slice()}
+      h.hosts.add(e.host)
+      h.count++
+      if(h.sample.length<10)h.sample.push(e.ref)
+    }
+    if(['privilege','script','outbound','domain'].includes(e.type)){
+      const prior=peers.get(e.user)
+      if(prior&&prior.host!==e.host&&e.time-prior.time<=900000){
+        s.links.push({host:prior.host,ref:prior.ref,local:e.ref})
+        prior.session.links.push({host:e.host,ref:e.ref,local:prior.ref})
+      }
+      peers.set(e.user,{host:e.host,ref:e.ref,time:e.time,session:s})
+    }
   }
   for(const c of cases){
     let failures=[],login,script
@@ -77,13 +99,19 @@ function analyze(events, mute='', asOf=events.at(-1).time){
       }
       if(type==='outbound'&&script&&script.time<time)add('Egress after execution',12,script.ref,ref)
     }
+    if(c.novel)add('New host after '+c.novel.prior+' logins',14,c.novel.ref)
+    if(c.links.length)add('Same identity across endpoints',12,c.links[0].local)
+    if(c.critical&&points.size)add('Critical asset',8,c.trail[0].ref)
     c.factors=[...points.values()]
     c.score=Math.min(100,c.factors.reduce((a,f)=>a+f.value,0))
     c.title=points.has('Success after burst')?'Possible account compromise':
       points.has('Egress after execution')?'Script followed by egress':
       c.trail.some(e=>e.type==='privilege')?'Privilege change review':'Suspicious activity'
   }
-  const coverage=Array.from(fleet,([host,last])=>({host,last,gaps:sensors.filter(s=>last[s]==null||asOf-last[s]>900000)}))
+  const coverage=Array.from(fleet,([host,last])=>{
+    const expected=assets.get(host)?.sources??sensors
+    return {host,last,expected,gaps:expected.filter(s=>last[s]==null||asOf-last[s]>900000)}
+  })
   return {coverage,cases:cases.filter(c=>c.score>=30).sort((a,b)=>b.score-a.score),asOf}
 }
 
@@ -93,11 +121,39 @@ function demo(){
     rows.push({host,user,type,source,timestamp:new Date(Date.UTC(2026,8,14,9,minute)).toISOString(),id:rows.length+1})
   }
   const hosts=['FIN-WS01','DEV-BOX02','OPS-DC03','HR-LT04','EDGE-05','LAB-06']
-  for(let i=0;i<2400;i++)emit(hosts[i%6],'staff-'+i,'login',i%55)
+  // Deterministic busy and quiet periods for the demo chart.
+  const volumes=[45,58,43,38,69,81,64,101,121,71,49,65,86,96,74,83,51,45,70,58,82,118,151,108,79,97,71,58,91,68]
+  const cycle=volumes.flatMap((n,i)=>Array(n).fill(i))
+  for(let i=0;i<2400;i++)emit(hosts[i%6],'staff-'+i,'login',2*cycle[i%cycle.length]+i%2)
   ;['failure failure failure login script privilege outbound','script domain outbound','login privilege outbound','failure failure failure login','script domain','privilege'].forEach((line,i)=>{
     line.split(' ').forEach((t,j)=>emit(hosts[i],['a.shah','m.roy','svc-backup','r.khan','ops','lab-admin'][i],t,44+i+j))
     sensors.forEach((s,j)=>{if(i+j!==4)emit(hosts[i],null,'heartbeat',i===5?31:59,s)})
   })
+  for(let i=0;i<12;i++)emit('DEV-BOX02','a.shah','login',-2880+i*60)
+  emit('DEV-BOX02','a.shah','script',51)
+  emit('DEV-BOX02','a.shah','outbound',53)
   return rows
 }
-globalThis.Kavach = {ingest,analyze,demo}
+
+function replay(events,baseline,disabled,inventory){
+  const next=analyze(events,disabled,baseline.asOf,inventory)
+  const index=new Map()
+  for(const c of next.cases)for(const e of c.trail)index.set(e.ref,c.score)
+  const changes=baseline.cases.map(c=>({
+    host:c.host,user:c.user,before:c.score,
+    after:c.trail.reduce((m,e)=>Math.max(m,index.get(e.ref)||0),0)
+  }))
+  return {changes,count:next.cases.length,lost:changes.filter(c=>!c.after).length}
+}
+async function sensitivity(events,baseline,inventory,progress=()=>{}){
+  const rows=[]
+  for(let mask=0;mask<2**sensors.length;mask++){
+    const off=sensors.filter((_,i)=>mask&(1<<i))
+    const r=replay(events,baseline,off,inventory)
+    const drop=r.changes.reduce((sum,c)=>sum+Math.max(0,c.before-c.after),0)
+    rows.push({off,lost:r.lost,drop,criticalDrops:r.changes.filter(c=>c.before>=80&&c.after<80).length})
+    if(await progress(mask+1)===false)return []
+  }
+  return rows.sort((a,b)=>a.off.length-b.off.length||b.lost-a.lost||b.drop-a.drop)
+}
+globalThis.Kavach = {ingest,analyze,demo,replay,sensitivity}

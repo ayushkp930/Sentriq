@@ -1,6 +1,8 @@
 # KAVACH | Evidence-driven SOC lab
 
-Open **index.html** in a modern browser. No build, network, credentials or installation required. Keep the CSS and both scripts beside it. To run the regression suite with Node 20+ use `node test.js`.
+Open **index.html** with its sibling files in a modern browser or run `python server.py` and visit http://127.0.0.1:8787. The local server gives browser storage a stable origin. No third-party packages required. Run `node test.js` with Node 20+ and `python -B test_server.py` with Python 3.11+. See [research and evaluation](RESEARCH.md).
+
+For an optional read-only snapshot run `python server.py --feed path/to/alerts.json` and click **Refresh local feed**. The loopback server reads up to 10,000 complete newline-terminated rows within the last 9.5 MB. Use only on a trusted single-user machine. Other local processes can read this unauthenticated feed. Never expose it to a network.
 
 ## Investigate the demo
 
@@ -29,4 +31,10 @@ Events are sorted by time and grouped by exact host and account in windows of 30
 
 Coverage compares five expected sources on observed hosts to the newest supported timestamp in the file. Entirely absent hosts need an external inventory. Clock skew, quiet sources and window boundaries can distort conclusions. Replay rebuilds windows after source removal and matches cases by overlapping records.
 
-This is a deterministic offline prototype. No live SIEM polling, ML training, LLM, rule deployment or endpoint control. The audit trail lives in memory and provides no identity or tamper guarantees. Synthetic checks do not establish field recall or analyst time savings.
+New-host login after at least 10 earlier sign-ins spanning at least a day from the first observation to the new sign-in adds 14 points. Consecutive script, privilege, outbound or domain signals for an identical account on different hosts within 15 minutes link the two sessions and add 12 points per session once. Critical inventory adds 8 to a session with a scoring signal. To include silent endpoints use a JSON object with an events array and an inventory array, e.g.
+
+```json
+{"events":[{"host":"workstation","type":"heartbeat","source":"auth","timestamp":"2026-06-15T03:00:00Z"}],"inventory":[{"host":"vault","critical":true,"sources":["audit","auth"]}]}
+```
+
+Browser storage holds notes and simulated decisions in plain text keyed by a SHA-256 dataset fingerprint. Changed snapshots receive separate journals. Clear a journal from its tab before leaving a shared machine. The fingerprint separates datasets and is not an authenticity guarantee. This deterministic prototype has no automatic polling, trained model, rule deployment or endpoint control. The queue renders the first 300 matches, graph up to 80 accounts and 50 cases per account, and replay table up to 500 cases. Exports include all detected cases.

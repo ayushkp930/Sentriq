@@ -1,16 +1,16 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'">
-<title>KAVACH • Investigation console</title>
-<link rel="stylesheet" href="style.css">
-<header><svg width="34" height="38" viewBox="0 0 34 38"><path fill="#74efce" d="M1 6L17 0L33 6V19Q32 30 17 38Q2 30 1 19Z"/><path fill="#102622" d="M9 9H13V17L21 9H27L17 19L26 27H20L13 21V28H9Z"/></svg><strong>KAVACH</strong><small> SOC / 02</small><span id="dataset"></span><button id="reset">Load demo</button><button class="primary" id="load">↑ Import logs</button><input hidden type="file" id="file"></header>
-<main>
-<nav><button>Investigate</button><button>Sensor coverage</button><button>Replay lab</button></nav>
-<div id="error" role="alert"></div>
-<div class="row"><h1 id="heading"></h1><button id="save">↓ Export report</button></div>
-<div id="metrics"></div>
-<section><div class="layout"><article><div class="row"><h3>Incident queue</h3><input id="query" placeholder="Search host or user" aria-label="Search host or user"></div><div id="queue"></div></article>
-<article id="detail"></article></div></section>
-<section hidden id="grid"></section><section hidden id="lab"></section>
-<footer id="foot"></footer>
-</main><script src="engine.js"></script><script src="app.js"></script></html>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Kavach · Security operations</title><link rel="stylesheet" href="style.css">
+<body>
+<aside><div class="brand"><svg width="34" height="37" viewBox="0 0 34 38"><path fill="#ab9bff" d="M1 6L17 0L33 6V19Q32 30 17 38Q2 30 1 19Z"/><path fill="#191830" d="M9 9H13V17L21 9H27L17 19L26 27H20L13 21V28H9Z"/></svg>Kavach</div>
+<small>WORKSPACE</small><nav id="nav"></nav>
+<div class="bottom"><small>DATA SOURCE</small><p id="dataset"></p><button id="feed">Refresh local feed</button><button id="reset">Restore demo</button></div></aside>
+<main><header><span>Security operations &nbsp; / &nbsp; <b id="crumb"></b></span><div><button id="save">Export report</button> <button class="primary" id="load">Import logs</button><input hidden type="file" id="file"></div></header>
+<div id="error" role="alert"></div><div class="row title"><h1 id="heading"></h1><span id="snapshot"></span></div>
+<section><div id="metrics"></div><div class="charts"><article id="activity"></article><article id="health"></article></div>
+<article class="table"><div class="row"><h3>Incident queue <em id="count"></em></h3><div><input id="query" placeholder="Search host or user" aria-label="Search host or user"> <select id="severity" aria-label="Severity"><option>All severity</option><option>Critical</option><option>High</option><option>Review</option></select></div></div><div id="queue"></div></article></section>
+<section hidden id="map"></section><section hidden id="grid"></section><section hidden id="lab"></section><section hidden id="journal"></section>
+<footer id="foot"></footer></main>
+<dialog id="drawer"><div class="row"><small id="caseid"></small><button id="close" aria-label="Close">✕</button></div><div id="detail"></div></dialog>
+<script src="engine.js"></script><script src="app.js"></script><script src="console.js"></script></body></html>
