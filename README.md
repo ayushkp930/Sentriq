@@ -1,5 +1,7 @@
 # KAVACH | Evidence-driven SOC lab
 
+See [Windows monitoring and integration API](INTEGRATIONS.md) for live sources. Click a metric to open its underlying records. One critical case opens directly, multiple cases open a filtered queue.
+
 Open **index.html** with its sibling files in a modern browser or run `python server.py` and visit http://127.0.0.1:8787. The local server gives browser storage a stable origin. No third-party packages required. Run `node test.js` with Node 20+ and `python -B test_server.py` with Python 3.11+. See [research and evaluation](RESEARCH.md).
 
 For an optional read-only snapshot run `python server.py --feed path/to/alerts.json` and click **Refresh local feed**. The loopback server reads up to 10,000 complete newline-terminated rows within the last 9.5 MB. Use only on a trusted single-user machine. Other local processes can read this unauthenticated feed. Never expose it to a network.
@@ -37,4 +39,4 @@ New-host login after at least 10 earlier sign-ins spanning at least a day from t
 {"events":[{"host":"workstation","type":"heartbeat","source":"auth","timestamp":"2026-06-15T03:00:00Z"}],"inventory":[{"host":"vault","critical":true,"sources":["audit","auth"]}]}
 ```
 
-Browser storage holds notes and simulated decisions in plain text keyed by a SHA-256 dataset fingerprint. Changed snapshots receive separate journals. Clear a journal from its tab before leaving a shared machine. The fingerprint separates datasets and is not an authenticity guarantee. This deterministic prototype has no automatic polling, trained model, rule deployment or endpoint control. The queue renders the first 300 matches, graph up to 80 accounts and 50 cases per account, and replay table up to 500 cases. Exports include all detected cases.
+Browser storage holds notes and simulated decisions in plain text keyed by a SHA-256 dataset fingerprint. Changed snapshots receive separate journals. Clear a journal from its tab before leaving a shared machine. The fingerprint separates datasets and is not an authenticity guarantee. This deterministic prototype has no trained model, rule deployment or endpoint control. The queue renders the first 300 matches, graph up to 80 accounts and 50 cases per account, and replay table up to 500 cases. Exports include all detected cases.

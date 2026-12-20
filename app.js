@@ -4,7 +4,7 @@ const iso=t=>new Date(t).toISOString().slice(0,19).replace('T',' ')
 const color=n=>n>=80?'red':n>=50?'gold':'blue'
 const level=n=>n>=80?'Critical':n>=50?'High':'Review'
 let data,result,audit,selected,coverage,inventory,key
-const pages=['Overview','Entity graph','Sensor coverage','Replay lab','Case journal']
+const pages=['Overview','Entity graph','Sensor coverage','Replay lab','Case journal','Integrations','Event explorer']
 const icons=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M9 3h6v6H9z M3 15h6v6H3z M15 15h6v6h-6z M12 9v3H6v3 M12 12h6v3','M2 12h5l3-8 4 16 3-8h5','M4 9a9 9 0 1 1 0 7 M4 3v6h6 M11 8l5 4-5 4z','M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h4','M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5','M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5','M12 3 2 21h20zM12 9v5m0 3v1','M3 4h18v13H3z M8 21h8 M12 17v4']
 const icon=i=>'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[i]+'"/></svg>'
 $('nav').innerHTML=pages.map((p,i)=>'<button>'+icon(i)+p+'</button>').join('')
@@ -15,15 +15,20 @@ tabs.forEach((b,i)=>b.onclick=()=>{
   tabs.forEach(t=>t.classList.toggle('active',t===b))
   document.querySelectorAll('section').forEach((s,j)=>s.hidden=i!==j)
   $('heading').textContent=i?pages[i]:'Threat overview'
+  if(i===5)connections()
+  if(i===6)explore()
+  if(i===2)filterGaps(false)
+  window.scrollTo(0,0)
   $('crumb').textContent=pages[i]
   if(i===4)journal()
   if(i===3)simulation()
 })
 let serial=0
-async function start(text,name,assets=[]){
+async function start(text,name,assets=[],liveTime=0){
+  if(!liveTime)stopStream()
   const ticket=++serial
   const next=ingest(text)
-  const report=analyze(next.events,'',next.events.at(-1).time,assets)
+  const report=analyze(next.events,'',liveTime||next.events.at(-1).time,assets)
   const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([text,assets])))
   if(ticket!==serial)return
   key='kavach.v3.'+Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('')
@@ -36,13 +41,14 @@ async function start(text,name,assets=[]){
   coverage=new Map(hosts.map(h=>[h.host,h]))
   $('dataset').textContent=name
   $('snapshot').textContent=iso(asOf)+' UTC'
-  $('error').textContent=$('query').value=''
-  $('severity').selectedIndex=0
+  $('error').textContent=''
+  if(!liveTime){$('query').value='';$('severity').selectedIndex=0}
   $('foot').textContent='Local analysis   /   '+data.duplicates+' duplicates   /   '+data.unsupported+' unsupported   /   '+hosts.length+' endpoints'
   const gaps=hosts.filter(h=>h.gaps.length)
   const cards=[['Unique events',data.events.length,2,'After deduplication'],['Incidents',cases.length,1,'Score ≥ 30'],['Critical',cases.filter(c=>c.score>=80).length,7,'Score ≥ 80'],['Hosts with gaps',gaps.length,8,'Of '+hosts.length+' endpoints']]
-  $('metrics').innerHTML=cards.map(([title,v,i,hint])=>'<article><span class="badge">'+icon(i)+'</span>'+title+'<b>'+v.toLocaleString()+'</b><small>'+hint+'</small></article>').join('')
-  activity(60)
+  $('metrics').innerHTML=cards.map(([title,v,i,hint])=>'<article><button class="drill" aria-label="'+title+' '+v+'"><span class="badge">'+icon(i)+'</span>'+title+'<b>'+v.toLocaleString()+'</b><small>'+hint+' &nbsp; ↗</small></button></article>').join('')
+  $('metrics').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>drill(i))
+  activity(liveTime?Number($('period')?.value||60):60)
   const total=hosts.reduce((n,h)=>n+h.expected.length,0)
   const percent=Math.round(100*(1-gaps.reduce((n,h)=>n+h.gaps.length,0)/total))
   $('health').innerHTML='<div class="row"><h3>Sensor health</h3><button id="inspect">View all ↗</button></div><div class="ringbox"><div class="ring" style="--progress:'+percent+'%"><b>'+percent+'%</b></div><div><p>● &nbsp; '+(hosts.length-gaps.length)+' fully covered</p><p class="gold">● &nbsp; '+gaps.length+' with gaps</p><small>15 min freshness</small></div></div>'
@@ -50,7 +56,11 @@ async function start(text,name,assets=[]){
   $('grid').innerHTML='<article><h3>Last observed by endpoint</h3><p>Age at snapshot time. Missing or stale sources mean insufficient visibility. Low activity can also explain silence.</p><div class="scroll"><table><tr><th>Endpoint</th>'+sensors.map(s=>'<th>'+s+'</th>').join('')+'</tr>'+
     hosts.map(h=>'<tr><td>'+esc(h.host)+'</td>'+sensors.map(s=>'<td class="'+(h.gaps.includes(s)?'gold':'green')+'">'+(!h.expected.includes(s)?'—':h.last[s]==null?'Missing':Math.floor((asOf-h.last[s])/60000)+'m ago')+'</td>').join('')+'</tr>').join('')+'</table></div></article>'
   graph()
-  tabs[0].click()
+  $('grid').querySelector('h3').insertAdjacentHTML('afterend','<label><input type="checkbox" id="onlyGaps"> Only hosts with gaps</label>')
+  $('onlyGaps').onchange=()=>filterGaps($('onlyGaps').checked)
+  if(!liveTime)tabs[0].click()
+  else if(!$('events').hidden)explore()
+  else if(!$('journal').hidden)journal()
   list()
 }
 function list(){
@@ -109,6 +119,7 @@ $('file').onchange=async e=>{
       try{pack=JSON.parse(text)}catch{}
       if(Array.isArray(pack?.events)){
         if(!Array.isArray(pack.inventory)||pack.inventory.some(a=>typeof a.host!=='string'||!a.host.trim()||(a.sources&&(!Array.isArray(a.sources)||!a.sources.length||a.sources.some(s=>!sensors.includes(s))))))throw Error('Invalid inventory')
+        e.target.value=''
         return await start(JSON.stringify(pack.events),f.name,pack.inventory)
       }
     }

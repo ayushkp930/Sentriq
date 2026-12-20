@@ -1,5 +1,14 @@
 ﻿const sensors = ['auth','process','audit','network','dns']
 const rules = {
+  malware:['process',85,'Defender detection'],
+  process_seen:['process',0,'Process created'],
+  connection:['network',0,'Network connection'],
+  query:['dns',0,'DNS lookup'],
+  observation:['system',0,'Windows event'],
+  detection:['audit',45,'External security alert'],
+  urgent:['audit',85,'Critical security alert'],
+  ids:['network',55,'Network IDS alert'],
+  ids_critical:['network',85,'Critical network IDS alert'],
   failure:['auth',0,'Failed sign-in'],
   login:['auth',0,'Successful sign-in'],
   script:['process',26,'PowerShell activity'],
@@ -7,30 +16,65 @@ const rules = {
   outbound:['network',24,'Unusual outbound traffic'],
   domain:['dns',16,'Flagged domain']
 }
+function adapt(r){
+  const x=r._source??r.result??r
+  let timestamp=x.timestamp??x['@timestamp']??x._time??x.createdDateTime??x.TimeGenerated
+  let host=x.host?.name??x.hostname??x.agent?.name??x.Computer??x.deviceName??x.src_ip??x['id.orig_h']??x.host
+  let user=x.user?.name??x.userIdentity?.arn??x.Account??x.userPrincipalName??x.user
+  let type, vendor, severity
+  if(x.event_type==='alert'&&x.alert){
+    vendor='Suricata';type=Number(x.alert.severity)===1?'ids_critical':'ids'
+  }else if(x.note&&x.ts&&x['id.orig_h']){
+    vendor='Zeek';type='ids';timestamp=Number(x.ts)
+  }else if(x.eventSource&&x.eventName==='ConsoleLogin'){
+    vendor='AWS CloudTrail';timestamp=x.eventTime;host=x.recipientAccountId??x.sourceIPAddress
+    type=x.responseElements?.ConsoleLogin==='Success'?'login':x.responseElements?.ConsoleLogin==='Failure'?'failure':null
+    if(!type||!user)return r
+  }else if(x['kibana.alert.rule.name']||x.kibana?.alert?.rule?.name||x.event?.kind==='alert'){
+    vendor='Elastic';severity=x['kibana.alert.severity']??x.kibana?.alert?.severity
+  }else if(x.AlertName&&x.TimeGenerated){
+    vendor='Sentinel';severity=x.AlertSeverity;host=host??x.CompromisedEntity
+  }else if(x.serviceSource&&x.createdDateTime&&x.title){
+    vendor='Defender XDR';severity=x.severity;host=host??x.evidence?.find(a=>a.deviceDnsName)?.deviceDnsName
+  }else if(x.event?.action&&x.event?.outcome&&x.event?.category?.includes('authentication')){
+    vendor='ECS';type=({success:'login',failure:'failure'})[x.event.outcome]
+    if(!type||!user)return r
+  }else if(x.search_name&&x._time){
+    vendor='Splunk';severity=x.urgency??x.severity;host=x.dest??host
+  }else if(x.rule?.level!=null&&x.agent?.name&&!x.data?.win){
+    if(Number(x.rule.level)<7)return r
+    vendor='Wazuh';severity=Number(x.rule.level)>=12?'critical':'high'
+  }else return r
+  if(!host||!timestamp)return r
+  if(Number.isFinite(Number(timestamp)))timestamp=new Date(Number(timestamp)*(Number(timestamp)<1e11?1000:1)).toISOString()
+  type??=String(severity).toLowerCase()==='critical'?'urgent':'detection'
+  return {host:String(host),timestamp,type,vendor,user:typeof user==='string'&&user?user:'['+vendor+' · '+host+']',id:x.id==null?undefined:vendor+'-'+x.id}
+}
 function ingest(text){
   const raw=text.trim().startsWith('[')?JSON.parse(text):text.trim().split(/\r?\n/).filter(x=>x.trim()).map(JSON.parse)
   if(!raw.length || raw.length>50000) throw Error('Expected 1–50,000 records')
   const seen=new Map(), events=[]
   let duplicates=0, unsupported=0
-  raw.forEach((r,i)=>{
+  raw.forEach((original,i)=>{
+    const r=adapt(original)
     const w=r.data?.win, d=w?.eventdata
     const code=String(w?.system?.eventID)
     const type=r.type ?? ({4624:'login',4625:'failure',4728:'privilege',4732:'privilege',4104:'script'})[code]
     const host=r.host??r.agent?.name
     const user=r.user??(type==='privilege'?d?.subjectUserName:d?.targetUserName)??d?.user??w?.system?.userID
     const source=Object.hasOwn(rules,type)?rules[type][0]:type==='heartbeat'?r.source:null
-    if(!sensors.includes(source)){unsupported++;return}
+    if(!sensors.includes(source)&&type!=='observation'){unsupported++;return}
     const time=Date.parse(r.timestamp)
     if(!Number.isFinite(time)||!/(Z|[+-]\d\d:?\d\d)$/i.test(r.timestamp)||typeof host!=='string'||!host.trim()||
       (type!=='heartbeat'&&(typeof user!=='string'||!user.trim())))
       throw Error('Check timestamp, host and user at record '+(i+1))
-    const key=JSON.stringify([host,r.id??r])
+    const key=JSON.stringify([host,r.id??original])
     if(seen.has(key)){
-      if(seen.get(key)!==JSON.stringify(r)) throw Error('Conflicting ID at record '+(i+1))
+      if(seen.get(key)!==JSON.stringify(original)) throw Error('Conflicting ID at record '+(i+1))
       duplicates++;return
     }
-    seen.set(key,JSON.stringify(r))
-    events.push({ref:i+1,time,host,user,source,type,raw:r})
+    seen.set(key,JSON.stringify(original))
+    events.push({ref:i+1,time,host,user,source,type,vendor:r.vendor??r.channel??(w?'Wazuh':'Native'),raw:original})
   })
   if(!events.length)throw Error('No supported events')
   return {events:events.sort((a,b)=>a.time-b.time),duplicates,unsupported}
@@ -47,7 +91,7 @@ function analyze(events, mute='', asOf=events.at(-1).time, inventory=[]){
     if(!fleet.has(e.host))fleet.set(e.host,{})
     if(disabled.has(e.source))continue
     fleet.get(e.host)[e.source]=e.time
-    if(e.type==='heartbeat')continue
+    if(e.type==='heartbeat'||e.type==='observation')continue
     const k=JSON.stringify([e.host,e.user])
     let s=sessions.get(k)
     if(!s||e.time-s.start>1800000){
@@ -106,7 +150,7 @@ function analyze(events, mute='', asOf=events.at(-1).time, inventory=[]){
     c.score=Math.min(100,c.factors.reduce((a,f)=>a+f.value,0))
     c.title=points.has('Success after burst')?'Possible account compromise':
       points.has('Egress after execution')?'Script followed by egress':
-      c.trail.some(e=>e.type==='privilege')?'Privilege change review':'Suspicious activity'
+      c.trail.some(e=>e.type==='privilege')?'Privilege change review':c.factors[0]?.label??'Suspicious activity'
   }
   const coverage=Array.from(fleet,([host,last])=>{
     const expected=assets.get(host)?.sources??sensors

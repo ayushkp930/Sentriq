@@ -2,12 +2,20 @@
 import argparse
 import json
 import mimetypes
+import os
+import secrets
+import threading
+from collections import deque
+from monitor import windows
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent
-STATIC = {'index.html', 'style.css', 'engine.js', 'app.js', 'console.js'}
+STATIC = {'index.html', 'style.css', 'engine.js', 'app.js', 'console.js', 'integrations.js'}
+inbox = deque()
+guard = threading.Lock()
+token = os.environ.get('KAVACH_TOKEN','')
 
 
 def snapshot(path):
@@ -24,13 +32,55 @@ def snapshot(path):
 
 
 class Handler(BaseHTTPRequestHandler):
+    def allowed(self):
+        return (self.headers.get('Host') == f'127.0.0.1:{self.server.server_port}'
+                and self.headers.get('Origin') in (None, f'http://127.0.0.1:{self.server.server_port}'))
+
+    def do_POST(self):
+        if not self.allowed() or self.path != '/api/v1/events':
+            return self.send_error(403)
+        if len(token)<32 or not secrets.compare_digest(self.headers.get('Authorization','').encode(), ('Bearer '+token).encode()):
+            return self.send_error(401)
+        try:
+            self.connection.settimeout(5)
+            size = int(self.headers.get('Content-Length',0))
+            if not 0 < size <= 500000:
+                return self.send_error(413)
+            payload = json.loads(self.rfile.read(size), parse_constant=lambda _: None)
+            rows = payload if isinstance(payload,list) else [payload]
+            if not 1 <= len(rows) <= 500 or not all(isinstance(r,dict) and r for r in rows):
+                return self.send_error(400)
+            batch = [json.dumps(r,allow_nan=False).encode() for r in rows]
+            if sum(map(len,batch))>2000000:
+                return self.send_error(413)
+        except (ValueError, OSError, RecursionError):
+            return self.send_error(400)
+        with guard:
+            inbox.extend(batch)
+            total = sum(map(len,inbox))
+            while len(inbox)>10000 or total>9000000:
+                total -= len(inbox.popleft())
+        self.send_response(202)
+        self.end_headers()
+
     def do_GET(self):
-        if self.headers.get('Host') != f'127.0.0.1:{self.server.server_port}':
+        if not self.allowed():
             return self.send_error(403)
         route = urlsplit(self.path).path[1:] or 'index.html'
         if route in STATIC:
             data = (ROOT / route).read_bytes()
             mime = mimetypes.guess_type(route)[0]
+        elif route.startswith('api/v1/') and self.headers.get('X-Kavach') == 'local':
+            mime = 'application/json'
+            if route == 'api/v1/windows':
+                data = json.dumps(windows()).encode()
+            elif route == 'api/v1/status':
+                data = json.dumps(dict(api=len(token)>=32, queued=len(inbox),feed=bool(self.server.feed),windows=os.name=='nt')).encode()
+            elif route == 'api/v1/events':
+                with guard:
+                    data = b'[' + b','.join(inbox) + b']'
+            else:
+                return self.send_error(404)
         elif route == 'feed' and self.headers.get('X-Kavach') == 'local':
             if not self.server.feed:
                 return self.send_error(404)

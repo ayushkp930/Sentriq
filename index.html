@@ -7,10 +7,11 @@
 <small>WORKSPACE</small><nav id="nav"></nav>
 <div class="bottom"><small>DATA SOURCE</small><p id="dataset"></p><button id="feed">Refresh local feed</button><button id="reset">Restore demo</button></div></aside>
 <main><header><span>Security operations &nbsp; / &nbsp; <b id="crumb"></b></span><div><button id="save">Export report</button> <button class="primary" id="load">Import logs</button><input hidden type="file" id="file"></div></header>
-<div id="error" role="alert"></div><div class="row title"><h1 id="heading"></h1><span id="snapshot"></span></div>
+<div id="stream" hidden></div><div id="error" role="alert"></div><div class="row title"><h1 id="heading"></h1><span id="snapshot"></span></div>
 <section><div id="metrics"></div><div class="charts"><article id="activity"></article><article id="health"></article></div>
 <article class="table"><div class="row"><h3>Incident queue <em id="count"></em></h3><div><input id="query" placeholder="Search host or user" aria-label="Search host or user"> <select id="severity" aria-label="Severity"><option>All severity</option><option>Critical</option><option>High</option><option>Review</option></select></div></div><div id="queue"></div></article></section>
 <section hidden id="map"></section><section hidden id="grid"></section><section hidden id="lab"></section><section hidden id="journal"></section>
+<section hidden id="sources"></section><section hidden id="events"></section>
 <footer id="foot"></footer></main>
 <dialog id="drawer"><div class="row"><small id="caseid"></small><button id="close" aria-label="Close">✕</button></div><div id="detail"></div></dialog>
-<script src="engine.js"></script><script src="app.js"></script><script src="console.js"></script></body></html>
+<script src="engine.js"></script><script src="app.js"></script><script src="integrations.js"></script><script src="console.js"></script></body></html>

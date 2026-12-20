@@ -2,6 +2,24 @@
 import './engine.js'
 const {ingest,analyze,demo}=globalThis.Kavach
 const read=rows=>ingest(JSON.stringify(rows))
+const stamp='2026-01-01T00:00:00Z'
+const formats=[
+  [{event_type:'alert',alert:{severity:1},timestamp:stamp,src_ip:'lab'},'ids_critical'],
+  [{ts:1767225600,note:'sample','id.orig_h':'lab'},'ids'],
+  [{eventSource:'signin.amazonaws.com',eventName:'ConsoleLogin',eventTime:stamp,userIdentity:{arn:'test'},sourceIPAddress:'lab',responseElements:{ConsoleLogin:'Failure'}},'failure'],
+  [{_source:{'@timestamp':stamp,host:{name:'lab'},'kibana.alert.rule.name':'test'}},'detection'],
+  [{TimeGenerated:stamp,AlertName:'sample',Computer:'lab',AlertSeverity:'High'},'detection'],
+  [{serviceSource:'defender',createdDateTime:stamp,title:'sample',deviceName:'lab'},'detection'],
+  [{result:{search_name:'sample',_time:stamp,dest:'lab',urgency:'critical'}},'urgent'],
+  [{agent:{name:'lab'},timestamp:stamp,rule:{level:12}},'urgent'],
+  [{timestamp:stamp,type:'malware',host:'lab',user:'test'},'malware']
+]
+for(const [record,expected] of formats){
+  const item=read([record]).events[0]
+  assert.equal(item.type,expected)
+  assert.deepEqual(item.raw,record)
+}
+console.log('Adapter fixtures passed',formats.length)
 const rows=demo()
 const {events}=read(rows)
 const baseline=analyze(events)
