@@ -3,17 +3,17 @@ function activity(minutes){
   const bins=Array(30).fill(0)
   for(const e of data.events){
     const i=29-Math.floor((end-e.time)/unit)
-    if(i>=0)bins[i]++
+    if(i>=0&&i<30)bins[i]++
   }
   const max=Math.max(...bins)
-  const points=bins.map((n,i)=>[8+i*20,125-108*n/max])
+  const points=bins.map((n,i)=>[8+i*20,125-108*n/(max||1)])
   let line='M'+points[0]
   points.slice(1).forEach(([x,y],i)=>line+=' C'+(x-10)+' '+points[i][1]+' '+(x-10)+' '+y+' '+x+' '+y)
-  $('activity').innerHTML='<div class="row"><h3>Event volume</h3><select id="period" aria-label="Chart range"><option value="60">Last hour</option><option value="1440">Last 24h</option><option value="10080">Last 7 days</option></select></div>'+
-    '<svg class="plot" viewBox="0 0 596 136" preserveAspectRatio="none"><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#8063fa" stop-opacity=".33"/><stop offset="1" stop-color="#8063fa" stop-opacity=".02"/></linearGradient></defs>'+
-    [17,53,89,125].map(y=>'<path d="M0 '+y+'h596" stroke="#e5e7f0" stroke-dasharray="4 4"/>').join('')+
-    '<path fill="url(#fill)" d="'+line+'V128H8Z"/><path d="'+line+'" stroke="#7556ef" stroke-width="3" fill="none"/>'+
-    points.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="4" fill="#7556ef"><title>'+bins[i]+' events ending '+iso(end-(29-i)*unit)+'</title></circle>').join('')+'</svg>'+
+  $('activity').innerHTML='<div class="row"><h3>Event activity</h3><select id="period" aria-label="Chart range"><option value="60">Last hour</option><option value="15">Last 15m</option><option value="1440">Last 24h</option><option value="10080">Last 7 days</option></select></div>'+
+    '<svg class="plot" viewBox="0 0 596 136" preserveAspectRatio="none"><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#47dfec" stop-opacity=".33"/><stop offset="1" stop-color="#47dfec" stop-opacity=".02"/></linearGradient></defs>'+
+    [17,53,89,125].map(y=>'<path d="M0 '+y+'h596" stroke="#2b4055" stroke-dasharray="4 4"/>').join('')+
+    '<path fill="url(#fill)" d="'+line+'V128H8Z"/><path d="'+line+'" stroke="#55dce9" stroke-width="2.4" fill="none"/>'+
+    points.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="4" fill="#55dce9"><title>'+bins[i]+' events ending '+iso(end-(29-i)*unit)+'</title></circle>').join('')+'</svg>'+
     '<div class="row"><small>'+iso(end-unit*30).slice(5,16)+'</small><small>Peak '+max+' events / '+minutes/30+' min</small><small>'+iso(end).slice(5,16)+'</small></div>'
   $('period').value=minutes
   $('period').onchange=e=>activity(Number(e.target.value))

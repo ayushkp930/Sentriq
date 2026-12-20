@@ -3,6 +3,10 @@ import './engine.js'
 const {ingest,analyze,demo}=globalThis.Kavach
 const read=rows=>ingest(JSON.stringify(rows))
 const stamp='2026-01-01T00:00:00Z'
+for(const [type,score] of [['audit_clear',82],['protection_off',70],['remediation_error',64],['tampering',85],['sysmon_config',0]]){
+  const {events}=read([{timestamp:stamp,host:'qa',user:'test',type}])
+  assert.equal(analyze(events).cases[0]?.score??0,score)
+}
 const formats=[
   [{event_type:'alert',alert:{severity:1},timestamp:stamp,src_ip:'lab'},'ids_critical'],
   [{ts:1767225600,note:'sample','id.orig_h':'lab'},'ids'],

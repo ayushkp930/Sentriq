@@ -6,13 +6,13 @@ import os
 import secrets
 import threading
 from collections import deque
-from monitor import windows
+from monitor import windows, background
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent
-STATIC = {'index.html', 'style.css', 'engine.js', 'app.js', 'console.js', 'integrations.js'}
+STATIC = {'index.html', 'style.css', 'engine.js', 'app.js', 'console.js', 'integrations.js','telemetry.js'}
 inbox = deque()
 guard = threading.Lock()
 token = os.environ.get('KAVACH_TOKEN','')
@@ -75,7 +75,7 @@ class Handler(BaseHTTPRequestHandler):
             if route == 'api/v1/windows':
                 data = json.dumps(windows()).encode()
             elif route == 'api/v1/status':
-                data = json.dumps(dict(api=len(token)>=32, queued=len(inbox),feed=bool(self.server.feed),windows=os.name=='nt')).encode()
+                data = json.dumps(dict(api=len(token)>=32, queued=len(inbox),feed=bool(self.server.feed),windows=os.name=='nt',background=getattr(self.server,'background',False))).encode()
             elif route == 'api/v1/events':
                 with guard:
                     data = b'[' + b','.join(inbox) + b']'
@@ -105,11 +105,15 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--feed', type=Path)
+    parser.add_argument('--monitor', action='store_true', help='Collect Windows metadata while the server is running')
     parser.add_argument('--port', type=int, default=8787)
     args = parser.parse_args()
     if args.feed and not args.feed.is_file():
         parser.error('Expected an NDJSON file')
     server = ThreadingHTTPServer(('127.0.0.1', args.port), Handler)
     server.feed = args.feed
+    server.background = args.monitor
+    if args.monitor:
+        threading.Thread(target=background, daemon=True).start()
     print(f'http://127.0.0.1:{server.server_port}', flush=True)
     server.serve_forever()

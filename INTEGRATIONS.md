@@ -2,13 +2,17 @@
 
 Run `python -B server.py` on the Windows machine. Open http://127.0.0.1:8787 and choose **Integrations → Monitor Windows**. Monitoring is opt-in and stops on reload. **Restore demo** switches back to synthetic data.
 
-The monitor reads the latest 100 records per accessible channel through Windows Event Log every 15 seconds while Overview is active. It pauses on other views and while reviewing a record. Browsers can throttle background tabs. This is a rolling snapshot. More than 100 events between refreshes can result in missed records. No Windows settings are changed.
+The monitor starts with the latest 100 records per readable channel. Subsequent reads use the last record ID, fetching up to 500 new events per channel per collection and retaining 1,200 per channel in server memory. A reader failure preserves the last records and shows degraded status. Counters expose pending IDs, discontinuities, resets and evictions. ID discontinuities are hints, not exact counts of lost events. A cleared log that refills beyond the previous ID before polling may go undetected. Restarting the server loses the cursors and history.
+
+Choose 5, 15, 30 or 60 seconds between browser requests. Retry delay increases up to 60 seconds on errors. Investigations hold a stable view while incoming snapshots are checked for new critical cases. Return to Overview to apply the newest snapshot. The new-critical indicator counts active cases newly crossing 80 after the first successful poll, using host, user and session start. Changes to session boundaries can cause repeat notices. No external messages are sent.
+
+Browsers may throttle background tabs. For independent Windows collection start the server with `python -B server.py --monitor`. This optional mode polls Windows approximately every five seconds until the process exits. Stop live view only stops browser polling. The default server collects on demand. Both modes share an in-memory cache across local clients. No Windows settings are changed.
 
 | Channel | What is analyzed |
 |---|---|
-| Security | 4624 and 4625 sign-ins, 4728 and 4732 group changes |
-| Defender Operational | 1116 threat detection, 85 review points |
-| Sysmon Operational | 1 process, 3 connection, 22 DNS, with no threat points by default |
+| Security | 4624 and 4625 sign-ins, 4728 and 4732 group changes, 1102 audit clear (82) |
+| Defender Operational | 1116 threat detection (85), 1118 remediation error (64), 5001 real-time protection disabled (70) |
+| Sysmon Operational | 1 process, 3 connection, 22 DNS with no points by default. 16 configuration change (20), 25 process tampering (85) |
 | PowerShell Operational | 4104 script block activity, 26 points once per session |
 | System and other IDs | Metadata in Event explorer only |
 

@@ -1,5 +1,10 @@
 ﻿const sensors = ['auth','process','audit','network','dns']
 const rules = {
+  audit_clear:['audit',82,'Security audit log cleared'],
+  protection_off:['process',70,'Defender real-time protection disabled'],
+  remediation_error:['process',64,'Defender remediation error'],
+  tampering:['process',85,'Sysmon process tampering'],
+  sysmon_config:['audit',20,'Sysmon configuration changed'],
   malware:['process',85,'Defender detection'],
   process_seen:['process',0,'Process created'],
   connection:['network',0,'Network connection'],
