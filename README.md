@@ -23,9 +23,9 @@
 
 ## From setup to first alert
 
-[![Watch the 56-second Sentriq walkthrough with English narration and on-screen instructions](docs/watch.jpg)](https://raw.githubusercontent.com/ayushkp930/Sentriq/main/docs/sentriq-demo.mp4)
+![Animated Sentriq walkthrough showing ZIP setup, critical case investigation, sensor replay and Windows monitoring](docs/sentriq-demo.gif)
 
-**[Watch the walkthrough](https://raw.githubusercontent.com/ayushkp930/Sentriq/main/docs/sentriq-demo.mp4)** · 56 seconds · [Download MP4](https://github.com/ayushkp930/Sentriq/raw/refs/heads/main/docs/sentriq-demo.mp4) · [English subtitles](docs/sentriq-demo.srt)
+**56-second silent loop** · [Download MP4 with English narration](https://github.com/ayushkp930/Sentriq/raw/refs/heads/main/docs/sentriq-demo.mp4) · [English subtitles](docs/sentriq-demo.srt)
 
 | Time | Follow along |
 |---|---|
