@@ -21,7 +21,25 @@
 
 **Which incidents would disappear if a sensor went offline?** Sentriq helps security analysts answer that question with their own event records. Open a case, trace each contribution to its risk score, then remove selected sources and compare the results.
 
+## From setup to first alert
+
+[![Watch the 56-second Sentriq walkthrough with English narration and on-screen instructions](docs/watch.jpg)](https://raw.githubusercontent.com/ayushkp930/Sentriq/main/docs/sentriq-demo.mp4)
+
+**[Watch the walkthrough](https://raw.githubusercontent.com/ayushkp930/Sentriq/main/docs/sentriq-demo.mp4)** · 56 seconds · [Download MP4](https://github.com/ayushkp930/Sentriq/raw/refs/heads/main/docs/sentriq-demo.mp4) · [English subtitles](docs/sentriq-demo.srt)
+
+| Time | Follow along |
+|---|---|
+| 0:04 | [Download the ZIP and open the demo](#quick-start) without installing Python. |
+| 0:15 | [Open Critical](#investigate-the-demo) and trace three failed sign-ins to a successful login. |
+| 0:29 | [Simulate a sensor outage](#replay-a-sensor-outage) and see which two cases disappear. |
+| 0:36 | [Start the local server](#windows-powershell) and [connect Windows logs](#windows-live-monitoring). |
+
+<details>
+<summary>View the full demo dashboard</summary>
+
 ![Sentriq dashboard showing a synthetic critical case, recent event activity and sensor coverage](docs/overview.jpg)
+
+</details>
 
 | Demo events | Cases for review | Critical cases | Hosts with gaps | Replay scenarios |
 |:---:|:---:|:---:|:---:|:---:|
@@ -76,7 +94,7 @@ Open **[http://127.0.0.1:8787](http://127.0.0.1:8787/)**. Keep the terminal open
 
 ### Replay a sensor outage
 
-In **Replay lab**, select only **auth** and **process**. The queue drops from **7 cases to 5**. HR-LT04 and EDGE-05 disappear. The case for `a.shah` on DEV-BOX02 still has 36 points from an outbound event and a related observation on another host.
+In **Replay lab**, check only **auth** and **process** to simulate losing both sources. The queue drops from **7 cases to 5**. HR-LT04 and EDGE-05 disappear. The case for `a.shah` on DEV-BOX02 still has 36 points from an outbound event and a related observation on another host.
 
 ![Replay comparison showing the original score and the surviving score for each case](docs/replay.jpg)
 
